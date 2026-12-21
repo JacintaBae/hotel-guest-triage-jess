@@ -14,7 +14,15 @@ bake_time_minutes = 1
 enable_offsite_backup = false # set true after you store the Oracle URL in the secret
 
 create_budget      = true # the budget is account wide, so only one environment creates it
-monthly_budget_usd = 50
+monthly_budget_usd = 10
+
+staff_emails = [
+  "ogochukwu...@gmail.com",
+  "harriet...@gmail.com",
+  "thankgod...@yahoo.com",
+  "benita...@gmail.com"
+]
+alarm_email = "ogochukwujacinta18@gmail.com"
 
 # staff_email and alarm_email: pass with -var, a local *.auto.tfvars file (git ignored),
 # or TF_VAR_staff_email / TF_VAR_alarm_email. In CI they come from GitHub variables.

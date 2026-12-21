@@ -76,12 +76,23 @@ resource "aws_ecs_task_definition" "api" {
   }
 
   container_definitions = jsonencode([
+    # merge(local.hardening, {
+    #   name         = "api"
+    #   image        = var.image
+    #   essential    = true
+    #   portMappings = [{ containerPort = 8000, protocol = "tcp" }]
+    #   environment  = concat(local.shared_env, [{ name = "SERVICE_NAME", value = "api" }])
     merge(local.hardening, {
-      name         = "api"
-      image        = var.image
-      essential    = true
-      portMappings = [{ containerPort = 8000, protocol = "tcp" }]
-      environment  = concat(local.shared_env, [{ name = "SERVICE_NAME", value = "api" }])
+  name        = "worker"
+  image       = var.image
+  essential   = true
+
+  # Start as root so the bootstrap can fix /tmp permissions.
+  # The bootstrap drops privileges to app (UID 999).
+  user        = "0"
+  command     = ["python", "-m", "triage.worker_entrypoint"]
+
+  environment = concat(local.shared_env, local.worker_env)
 
       healthCheck = {
         command     = ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
@@ -188,10 +199,17 @@ resource "aws_ecs_service" "api" {
 
   # Blue/green: start the new version beside the old one, shift traffic,
   # keep both running for the bake time, then remove the old one.
-  deployment_configuration {
-    strategy             = "BLUE_GREEN"
-    bake_time_in_minutes = var.bake_time_minutes
+ deployment_configuration {
+  strategy             = "BLUE_GREEN"
+  bake_time_in_minutes = var.bake_time_minutes
+ }
+
+  alarms {
+    alarm_names = [aws_cloudwatch_metric_alarm.api_5xx.alarm_name]
+    enable      = true
+    rollback    = true
   }
+
 
   # Roll back automatically if new tasks keep failing to start...
   deployment_circuit_breaker {
@@ -200,11 +218,11 @@ resource "aws_ecs_service" "api" {
   }
 
   # ...or if the API starts returning errors after the switch.
-  deployment_alarms {
-    alarm_names = [aws_cloudwatch_metric_alarm.api_5xx.alarm_name]
-    enable      = true
-    rollback    = true
-  }
+  # deployment_alarms {
+  #   alarm_names = [aws_cloudwatch_metric_alarm.api_5xx.alarm_name]
+  #   enable      = true
+  #   rollback    = true
+  # }
 
   lifecycle {
     # desired_count is owned by auto scaling. load_balancer can be swapped by ECS

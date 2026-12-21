@@ -41,7 +41,7 @@ module "messaging" {
   kms_key_arn                = module.security.key_arn
   visibility_timeout_seconds = 120 # longer than the slowest message (2 Bedrock calls + retries)
   max_receive_count          = 3
-  staff_email                = var.staff_email
+  staff_emails               = var.staff_emails
   alarm_email                = var.alarm_email
 }
 
