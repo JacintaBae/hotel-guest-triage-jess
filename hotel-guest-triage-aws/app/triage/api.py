@@ -12,6 +12,8 @@ import json
 import re
 import time
 import uuid
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
 import boto3
 from fastapi import FastAPI, HTTPException
@@ -104,3 +106,12 @@ def get_status(request_id: str):
         "route": item.get("route", {}).get("S"),
         "reply": item.get("reply", {}).get("S"),
     }
+
+    # Serve the guest-facing frontend.
+STATIC_DIR = Path(__file__).parent / "static"
+
+app.mount(
+    "/",
+    StaticFiles(directory=STATIC_DIR, html=True),
+    name="frontend"
+)

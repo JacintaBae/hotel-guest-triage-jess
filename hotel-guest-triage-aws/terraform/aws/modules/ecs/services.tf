@@ -76,23 +76,12 @@ resource "aws_ecs_task_definition" "api" {
   }
 
   container_definitions = jsonencode([
-    # merge(local.hardening, {
-    #   name         = "api"
-    #   image        = var.image
-    #   essential    = true
-    #   portMappings = [{ containerPort = 8000, protocol = "tcp" }]
-    #   environment  = concat(local.shared_env, [{ name = "SERVICE_NAME", value = "api" }])
     merge(local.hardening, {
-  name        = "worker"
-  image       = var.image
-  essential   = true
-
-  # Start as root so the bootstrap can fix /tmp permissions.
-  # The bootstrap drops privileges to app (UID 999).
-  user        = "0"
-  command     = ["python", "-m", "triage.worker_entrypoint"]
-
-  environment = concat(local.shared_env, local.worker_env)
+      name         = "api"
+      image        = var.image
+      essential    = true
+      portMappings = [{ containerPort = 8000, protocol = "tcp" }]
+      environment  = concat(local.shared_env, [{ name = "SERVICE_NAME", value = "api" }])
 
       healthCheck = {
         command     = ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
@@ -133,14 +122,18 @@ resource "aws_ecs_task_definition" "worker" {
   }
 
   container_definitions = jsonencode([
-    merge(local.hardening, {
-      name        = "worker"
-      image       = var.image
-      essential   = true
-      command     = ["python", "-m", "triage.worker"]
-      environment = concat(local.shared_env, local.worker_env)
-      stopTimeout = 30 # seconds between SIGTERM and SIGKILL: enough to finish a 20 s long poll
+   merge(local.hardening, {
+  name        = "worker"
+  image       = var.image
+  essential   = true
 
+  # Start as root so worker_entrypoint can fix /tmp permissions.
+  # The entrypoint drops privileges to app (UID 999).
+  user        = "0"
+  command     = ["python", "-m", "triage.worker_entrypoint"]
+
+  environment = concat(local.shared_env, local.worker_env)
+  stopTimeout = 30
       # The worker touches /tmp/heartbeat on every loop. A stuck worker stops touching it,
       # fails this check, and ECS replaces the task.
       healthCheck = {
@@ -199,30 +192,21 @@ resource "aws_ecs_service" "api" {
 
   # Blue/green: start the new version beside the old one, shift traffic,
   # keep both running for the bake time, then remove the old one.
- deployment_configuration {
-  strategy             = "BLUE_GREEN"
-  bake_time_in_minutes = var.bake_time_minutes
- }
+      deployment_configuration {
+    strategy             = "BLUE_GREEN"
+    bake_time_in_minutes = var.bake_time_minutes
+  }
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   alarms {
     alarm_names = [aws_cloudwatch_metric_alarm.api_5xx.alarm_name]
     enable      = true
     rollback    = true
   }
-
-
-  # Roll back automatically if new tasks keep failing to start...
-  deployment_circuit_breaker {
-    enable   = true
-    rollback = true
-  }
-
-  # ...or if the API starts returning errors after the switch.
-  # deployment_alarms {
-  #   alarm_names = [aws_cloudwatch_metric_alarm.api_5xx.alarm_name]
-  #   enable      = true
-  #   rollback    = true
-  # }
 
   lifecycle {
     # desired_count is owned by auto scaling. load_balancer can be swapped by ECS
