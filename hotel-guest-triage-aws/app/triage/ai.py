@@ -204,10 +204,16 @@ def _bedrock_answer(text, model_id):
     return answer
 
 
+
 def _error_code(exc):
     if isinstance(exc, ClientError):
-        return exc.response.get("Error", {}).get("Code", "ClientError")
-    return type(exc).__name__
+        error = exc.response.get("Error", {})
+        code = error.get("Code", "ClientError")
+        message = error.get("Message", "No error message provided")
+        return f"{code}: {message}"[:500]
+
+    return f"{type(exc).__name__}: {str(exc)}"[:500]
+
 
 
 def _guardrail_config():

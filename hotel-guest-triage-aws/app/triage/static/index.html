@@ -118,51 +118,113 @@
     </main>
 
     <script>
-        const form = document.getElementById("guestForm");
-        const button = document.getElementById("submitButton");
-        const result = document.getElementById("result");
+       
+const form = document.getElementById("guestForm");
+const button = document.getElementById("submitButton");
+const result = document.getElementById("result");
 
-        form.addEventListener("submit", async (event) => {
-            event.preventDefault();
+const POLL_INTERVAL_MS = 2000;
+const MAX_WAIT_MS = 90000;
 
-            button.disabled = true;
-            button.textContent = "Sending...";
-            result.classList.remove("hidden");
-            result.textContent = "Submitting your request...";
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
 
-            try {
-                const response = await fetch("/messages", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        guest_name: form.guest_name.value,
-                        room: form.room.value,
-                        message: form.message.value
-                    })
-                });
+async function pollForReply(requestId) {
+    const startedAt = Date.now();
 
-                const data = await response.json();
+    while (Date.now() - startedAt < MAX_WAIT_MS) {
+        await sleep(POLL_INTERVAL_MS);
 
-                if (!response.ok) {
-                    throw new Error(data.detail || "Request failed.");
-                }
+        const response = await fetch(
+            `/messages/${encodeURIComponent(requestId)}`,
+            { cache: "no-store" }
+        );
 
-                result.textContent =
-                    "Your request has been received!\n\n" +
-                    "Request ID: " + data.request_id +
-                    "\nStatus: " + data.status;
+        if (!response.ok) {
+            throw new Error("Could not retrieve your request status.");
+        }
 
-                form.reset();
-            } catch (error) {
-                result.textContent =
-                    "We could not submit your request: " + error.message;
-            } finally {
-                button.disabled = false;
-                button.textContent = "Send Request";
-            }
+        const data = await response.json();
+
+        if (data.status === "answered") {
+            result.textContent =
+                "Your question has been answered!\n\n" +
+                (data.reply || "Your request has been processed.");
+
+            return;
+        }
+
+        if (data.status === "escalated") {
+            result.textContent =
+                "Your request has been passed to our front desk team.\n\n" +
+                (data.reply || "A staff member will assist you shortly.");
+
+            return;
+        }
+
+        result.textContent =
+            "Your request is being processed...\n\n" +
+            "Request ID: " + requestId +
+            "\nStatus: " + data.status;
+    }
+
+    result.textContent =
+        "Your request was submitted successfully, but processing is taking longer than expected.\n\n" +
+        "Request ID: " + requestId +
+        "\nPlease contact the front desk if you need immediate assistance.";
+}
+
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+    result.classList.remove("hidden");
+    result.textContent = "Submitting your request...";
+
+    try {
+        const response = await fetch("/messages", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                guest_name: form.guest_name.value,
+                room: form.room.value,
+                message: form.message.value
+            })
         });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Request failed.");
+        }
+
+        const requestId = data.request_id;
+
+        form.reset();
+
+        result.textContent =
+            "Your request has been received!\n\n" +
+            "Request ID: " + requestId +
+            "\nStatus: " + data.status +
+            "\nWaiting for your response...";
+
+        button.textContent = "Waiting for response...";
+
+        await pollForReply(requestId);
+
+    } catch (error) {
+        result.textContent =
+            "There was a problem: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Send Request";
+    }
+});
+
     </script>
 </body>
 </html>
