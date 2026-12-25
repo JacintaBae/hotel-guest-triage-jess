@@ -17,10 +17,12 @@ create_budget      = true # the budget is account wide, so only one environment 
 monthly_budget_usd = 10
 
 staff_emails = [
-  "ogochukwu...@gmail.com",
-  "harriet...@gmail.com",
-  "thankgod...@yahoo.com",
-  "benita...@gmail.com"
+  "ogochukwujacinta18@gmail.com",
+  "harrietokuofu1@gmail.com",
+  "thankgodntems@gmail.com",
+  "benita.uj@gmail.com",
+  "chukwuebukad184@gmail.com",
+  "ndukwekelechi866@gmail.com"
 ]
 alarm_email = "ogochukwujacinta18@gmail.com"
 
