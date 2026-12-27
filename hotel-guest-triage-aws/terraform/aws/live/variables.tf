@@ -31,6 +31,7 @@ variable "staff_emails" {
 
 variable "alarm_email" {
   type = string
+  default = "teegeentem@gmail.com"
 }
 
 # ---- network and edge

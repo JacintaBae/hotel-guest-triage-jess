@@ -14,7 +14,7 @@
 name: ci
 
 on:
-  pull_request:
+  pull-request:
     branches: [main]
 
 permissions:
@@ -118,9 +118,11 @@ jobs:
             -var-file=envs/common.tfvars -var-file=envs/${{ matrix.env }}.tfvars \
             -var="image_tag=${{ github.event.pull_request.head.sha }}" \
             -out=tfplan
+            
           {
             echo "### terraform plan: ${{ matrix.env }}"
             echo '```'
             terraform show -no-color tfplan | tail -n 200
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          
