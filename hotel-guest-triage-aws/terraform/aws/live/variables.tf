@@ -21,7 +21,7 @@ variable "environment" {
 variable "image_tag" {
   description = "Image tag to deploy. The pipeline passes the git commit SHA. No default on purpose: you must choose."
   type        = string
-  default     = "v2"
+  default     = "v4"
 }
 
 variable "staff_emails" {

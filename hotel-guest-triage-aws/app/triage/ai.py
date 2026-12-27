@@ -112,11 +112,24 @@ def _label(model_id):
 
 
 def _note_failure(step, model_id, exc):
+    error_detail = _error_code(exc)
+
     if model_id == MODEL_ID and FALLBACK_MODEL_ID:
-        common.log("ai_failover", step=step, from_model=MODEL_ID, to_model=FALLBACK_MODEL_ID, reason=str(exc))
+        common.log(
+            "ai_failover",
+            step=step,
+            from_model=MODEL_ID,
+            to_model=FALLBACK_MODEL_ID,
+            reason=error_detail
+        )
         common.emit("AIFailovers", 1)
     else:
-        common.log("ai_model_failed", step=step, model=model_id, reason=str(exc))
+        common.log(
+            "ai_model_failed",
+            step=step,
+            model=model_id,
+            reason=error_detail
+        )
 
 
 def parse_classification(raw):
