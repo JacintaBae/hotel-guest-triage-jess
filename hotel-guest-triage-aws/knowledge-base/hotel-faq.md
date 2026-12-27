@@ -1,8 +1,8 @@
-# Lagoon Crest Hotel: Guest FAQ
+# Kodecentrix hotel and suites: Guest FAQ
 
 This is a fictional hotel used for this project. The agent may only answer from this file.
 
-## Check in and check out
+## 
 Check in is from 2:00 pm. Check out is by 12:00 noon.
 Early check in and late check out depend on availability and must be arranged with the front desk.
 

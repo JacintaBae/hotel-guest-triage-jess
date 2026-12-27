@@ -21,11 +21,12 @@ variable "environment" {
 variable "image_tag" {
   description = "Image tag to deploy. The pipeline passes the git commit SHA. No default on purpose: you must choose."
   type        = string
+  default     = "v2"
 }
 
-variable "staff_email" {
-  type = string
-  default = "teegeentem@gmail.com"
+variable "staff_emails" {
+  description = "Email addresses that receive new ticket alerts."
+  type        = set(string)
 }
 
 variable "alarm_email" {
@@ -37,6 +38,7 @@ variable "alarm_email" {
 
 variable "vpc_cidr" {
   type = string
+
 }
 
 variable "enable_nat_gateway" {
@@ -51,7 +53,8 @@ variable "certificate_arn" {
 }
 
 variable "enable_waf" {
-  type = bool
+  type    = bool
+  default = true
 }
 
 variable "waf_rate_limit" {
@@ -80,11 +83,13 @@ variable "confidence_threshold" {
 # ---- capacity and release
 
 variable "api_min_tasks" {
-  type = number
+  type    = number
+  default = 1
 }
 
 variable "api_max_tasks" {
-  type = number
+  type    = number
+  default = 5
 }
 
 variable "worker_min_tasks" {

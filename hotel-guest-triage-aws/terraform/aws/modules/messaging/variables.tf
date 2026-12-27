@@ -17,9 +17,9 @@ variable "max_receive_count" {
   default     = 3
 }
 
-variable "staff_email" {
-  description = "Email that receives new ticket alerts."
-  type        = string
+variable "staff_emails" {
+  description = "Email addresses that receive new ticket alerts."
+  type        = set(string)
 }
 
 variable "alarm_email" {
