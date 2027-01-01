@@ -1,0 +1,12 @@
+# Accepted CRITICAL findings for the ECR scan gate (scripts/ecr_scan_gate.sh).
+# Reviewed by a person, never added just to make a build pass.
+#
+# Format, one per line:   CVE-ID   expiry (YYYY-MM-DD)   reason
+#
+# Rules:
+#   1. Only for CVEs with NO fixed version available. If a fix exists, upgrade instead.
+#   2. Every entry has an expiry date, 30 days at most. After it, the gate blocks again.
+#   3. The reason says why the risk is low for THIS service, and where the fix is tracked.
+#
+# Example (not active, because it starts with #):
+# CVE-2026-000000  2027-01-31  Package in the base image, not used by the service. Track: <distro security tracker link>

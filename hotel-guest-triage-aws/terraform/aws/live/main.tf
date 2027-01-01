@@ -17,8 +17,13 @@ data "aws_ecr_repository" "app" {
   name = "${var.project}-app"
 }
 
+# Looked up by ARN, not by name. A lookup by name makes Terraform call
+# iam:ListPolicies, which the pipeline's deploy role does not have on purpose.
+# A lookup by ARN only needs iam:GetPolicy, which it does have.
+data "aws_caller_identity" "current" {}
+
 data "aws_iam_policy" "workload_boundary" {
-  name = "${var.project}-workload-boundary"
+  arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project}-workload-boundary"
 }
 
 module "security" {

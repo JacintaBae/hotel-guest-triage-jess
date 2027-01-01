@@ -1,6 +1,20 @@
-
-# Continuous Integration: runs on every pull request targeting main.
-# Nothing in this workflow deploys or changes AWS resources.
+# Continuous Integration: runs on every pull request.
+# Goal: catch problems BEFORE merge. Nothing here changes AWS.
+#
+#   app-tests       unit tests for the API and worker
+#   image-build     the Dockerfile builds for arm64 (the platform Fargate runs)
+#   frontend-build  the guest frontend image builds and its nginx config is valid
+#   terraform-check fmt + validate for bootstrap, AWS and Oracle Cloud
+#   ansible-lint    syntax check and lint for the Oracle monitoring playbook
+#   security-scan   Checkov on Terraform and the Dockerfile
+#   plan            terraform plan for dev and prod with a READ ONLY role, shown in the job summary
+#
+# The project lives in hotel-guest-triage-aws/, so every job runs from there
+# (defaults.run.working-directory below). GitHub only reads workflows from the
+# .github/workflows folder at the ROOT of the repository.
+#
+# Supply chain note: actions are pinned to major versions here for readability.
+# In production, pin every third party action to a full commit SHA.
 
 name: ci
 
@@ -12,11 +26,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
-env:
-  PROJECT_DIR: hotel-guest-triage-aws
+defaults:
+  run:
+    working-directory: hotel-guest-triage-aws
 
 jobs:
   app-tests:
@@ -29,10 +44,9 @@ jobs:
           python-version: "3.13"
 
       - name: Install dependencies
-        run: pip install -r hotel-guest-triage-aws/app/requirements-dev.txt
-
+        run: pip install -r app/requirements-dev.txt
       - name: Run application tests
-        run: pytest -q hotel-guest-triage-aws/app/tests
+        run: pytest -q app/tests
 
   image-build:
     runs-on: ubuntu-latest
@@ -42,7 +56,21 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       - name: Build ARM64 image without pushing
-        run: docker buildx build --platform linux/arm64 -t triage:ci hotel-guest-triage-aws/app
+        run: docker buildx build --platform linux/arm64 -t triage:ci app
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build ARM64 guest frontend image
+        run: docker buildx build --platform linux/arm64 --load -t triage-frontend:ci frontend
+
+      - name: Check the nginx config
+        run: docker run --rm -e API_UPSTREAM=http://127.0.0.1:8000 triage-frontend:ci nginx -t
 
   terraform-check:
     runs-on: ubuntu-latest
@@ -54,16 +82,14 @@ jobs:
           terraform_version: "~1.11"
 
       - name: Format
-        run: terraform fmt -check -recursive hotel-guest-triage-aws
+        run: terraform fmt -check -recursive .
 
       - name: Validate bootstrap
         working-directory: hotel-guest-triage-aws/bootstrap
         run: terraform init -backend=false -input=false && terraform validate
-
-      - name: Validate AWS live
+      - name: Validate live
         working-directory: hotel-guest-triage-aws/terraform/aws/live
         run: terraform init -backend=false -input=false && terraform validate
-
       - name: Validate Oracle Cloud
         working-directory: hotel-guest-triage-aws/terraform/oci
         run: terraform init -backend=false -input=false && terraform validate
@@ -72,16 +98,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-
-      - name: Install Ansible and ansible-lint
-        run: pip install ansible ansible-lint
-
-      - name: Lint Ansible playbook
-        run: ansible-lint hotel-guest-triage-aws/ansible/playbook.yml
+      - run: pip install ansible-lint
+      - name: Lint the monitoring playbook
+        working-directory: hotel-guest-triage-aws/ansible
+        run: ansible-lint playbook.yml
 
   security-scan:
     runs-on: ubuntu-latest
@@ -95,13 +118,13 @@ jobs:
       - run: pip install checkov
 
       - name: Scan Terraform
-        run: checkov -d hotel-guest-triage-aws/bootstrap -d hotel-guest-triage-aws/terraform --framework terraform --compact --soft-fail
+        run: checkov -d bootstrap -d terraform --framework terraform --compact --soft-fail
 
       - name: Scan Ansible
-        run: checkov -d hotel-guest-triage-aws/ansible --framework ansible --compact --soft-fail
+        run: checkov -d ansible --framework ansible --compact --soft-fail
 
-      - name: Scan Dockerfile
-        run: checkov -d hotel-guest-triage-aws/app --framework dockerfile --compact --soft-fail
+      - name: Scan Dockerfiles
+        run: checkov -d app -d frontend --framework dockerfile --compact --soft-fail
 
   plan:
     needs: [terraform-check]
@@ -119,15 +142,9 @@ jobs:
       fail-fast: false
       matrix:
         env: [dev, prod]
-
-    env:
-      TF_VAR_staff_emails: ${{ vars.STAFF_EMAILS }}
-      TF_VAR_alarm_email: ${{ vars.ALARM_EMAIL }}
-
     defaults:
       run:
         working-directory: hotel-guest-triage-aws/terraform/aws/live
-
     steps:
       - uses: actions/checkout@v4
 

@@ -30,15 +30,9 @@ jobs:
     runs-on: ubuntu-latest
 
     environment: ${{ inputs.env == 'prod' && 'production' || 'dev' }}
-
-    env:
-      TF_VAR_staff_emails: ${{ vars.STAFF_EMAILS }}
-      TF_VAR_alarm_email: ${{ vars.ALARM_EMAIL }}
-
     defaults:
       run:
         working-directory: hotel-guest-triage-aws/terraform/aws/live
-
     steps:
       - uses: actions/checkout@v4
 

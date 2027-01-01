@@ -16,15 +16,4 @@ enable_offsite_backup = false # set true after you store the Oracle URL in the s
 create_budget      = true # the budget is account wide, so only one environment creates it
 monthly_budget_usd = 10
 
-staff_emails = [
-  "ogochukwujacinta18@gmail.com",
-  "harrietokuofu1@gmail.com",
-  "thankgodntems@gmail.com",
-  "benita.uj@gmail.com",
-  "chukwuebukad184@gmail.com",
-  "ndukwekelechi866@gmail.com"
-]
-alarm_email = "ogochukwujacinta18@gmail.com"
-
-# staff_email and alarm_email: pass with -var, a local *.auto.tfvars file (git ignored),
-# or TF_VAR_staff_email / TF_VAR_alarm_email. In CI they come from GitHub variables.
+# staff_emails and alarm_email are in common.tfvars, so dev and prod both get them.

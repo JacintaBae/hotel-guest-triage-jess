@@ -27,6 +27,14 @@ RUN apt-get update \
 # Never run as root inside the container.
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
+# Writable scratch space for the non-root user. ECS keeps the root filesystem read
+# only and mounts a scratch volume at /tmp. On Fargate that volume is owned by root
+# with mode 0755, unless the image declares the path with VOLUME: then ECS copies the
+# ownership and mode set here. This lets the worker write /tmp/heartbeat as "app",
+# so no container has to start as root.
+RUN chown app:app /tmp && chmod 1777 /tmp
+VOLUME ["/tmp"]
+
 WORKDIR /srv
 COPY --from=build /install /usr/local
 COPY triage ./triage

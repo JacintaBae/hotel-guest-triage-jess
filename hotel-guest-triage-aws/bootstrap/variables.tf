@@ -11,11 +11,15 @@ variable "project" {
 }
 
 variable "github_repository" {
-  description = "GitHub repository in owner/name form"
+  description = "GitHub repository allowed to assume the pipeline roles, in owner/name form. No default on purpose: the wrong value trusts someone else's repo."
   type        = string
-  default     = "JacintaBae/hotel-guest-triage-jess"
-}
+  default = "JacintaBae/hotel-guest-triage-jess"
 
+  validation {
+    condition     = can(regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", var.github_repository))
+    error_message = "Use the owner/name form, for example my-org/hotel-guest-triage."
+  }
+}
 
 variable "create_github_oidc_provider" {
   description = "Set to false if your account already has the GitHub OIDC provider (only one is allowed per account)."
