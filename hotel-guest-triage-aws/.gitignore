@@ -21,3 +21,9 @@ __pycache__/
 ansible/inventory.ini
 ansible/group_vars/monitor/vars.yml
 ansible/group_vars/monitor/vault.yml
+
+# Tool installers and downloaded binaries never belong in git.
+# Install the AWS CLI on your machine instead: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+bootstrap/aws/
+awscliv2.zip
+*.zip

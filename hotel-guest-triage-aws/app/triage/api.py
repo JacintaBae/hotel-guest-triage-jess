@@ -107,11 +107,13 @@ def get_status(request_id: str):
         "reply": item.get("reply", {}).get("S"),
     }
 
-    # Serve the guest-facing frontend.
+
+# Serve the simple guest page from triage/static at "/".
+# Mounted LAST, so /health and /messages above always take priority over files.
 STATIC_DIR = Path(__file__).parent / "static"
 
 app.mount(
     "/",
     StaticFiles(directory=STATIC_DIR, html=True),
-    name="frontend"
+    name="frontend",
 )

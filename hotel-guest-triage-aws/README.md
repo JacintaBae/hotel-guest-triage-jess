@@ -48,7 +48,7 @@ terraform/aws/modules/    security, network, messaging, data, ai, ecs, monitorin
 terraform/aws/live/       AWS root module + envs/common.tfvars, dev.tfvars, prod.tfvars
 terraform/oci/            backup bucket + write only URL, container registry, monitoring VM and network
 ansible/                  configures the Oracle VM: hardening, Docker, Prometheus, Grafana
-.github/workflows/        ci.yml, deploy.yml, teardown.yml
+../.github/workflows/     ci.yml, deploy.yml, teardown.yml (at the repository ROOT: GitHub only reads workflows there)
 scripts/                  ecr_scan_gate.sh, smoke_test.sh, restore_tickets.py
 staff/staff_cli.py        front desk ticket tool
 tests/routing, tests/load quality gate and k6 load profiles
@@ -61,7 +61,7 @@ Makefile                  everyday commands
 Do these in order. Each step works on its own, so you always have something running.
 
 1. **Local:** `make test`, then `make up`.
-2. **AWS bootstrap:** `cd bootstrap && terraform apply -var github_repository=OWNER/REPO`
+2. **AWS bootstrap:** `cd bootstrap && terraform apply -var github_repository=OWNER/REPO` (required: there is no default, so the pipeline roles only ever trust your own repo)
 3. **AWS dev by hand:** `make push TAG=v1`, `make plan ENV=dev TAG=v1`, `make apply ENV=dev`
 4. **Pipeline:** add the GitHub variables below, create the `dev` and `production` environments, open a pull request.
 5. **Oracle Cloud:** `oci setup config`, fill `terraform/oci/terraform.tfvars`, `make oci`, apply.

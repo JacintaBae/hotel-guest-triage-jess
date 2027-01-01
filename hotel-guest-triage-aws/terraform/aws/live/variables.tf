@@ -21,7 +21,11 @@ variable "environment" {
 variable "image_tag" {
   description = "Image tag to deploy. The pipeline passes the git commit SHA. No default on purpose: you must choose."
   type        = string
-  default     = "v2"
+
+  validation {
+    condition     = var.image_tag != "" && var.image_tag != "latest"
+    error_message = "Pass a real image tag (a commit SHA), never empty or latest."
+  }
 }
 
 variable "staff_emails" {
@@ -30,15 +34,14 @@ variable "staff_emails" {
 }
 
 variable "alarm_email" {
-  type = string
-  default = "teegeentem@gmail.com"
+  description = "Email address that receives CloudWatch alarms. Set in envs/common.tfvars."
+  type        = string
 }
 
 # ---- network and edge
 
 variable "vpc_cidr" {
   type = string
-
 }
 
 variable "enable_nat_gateway" {
