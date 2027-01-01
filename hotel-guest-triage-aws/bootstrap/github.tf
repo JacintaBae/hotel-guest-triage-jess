@@ -20,6 +20,14 @@ data "aws_iam_openid_connect_provider" "github" {
 }
 
 locals {
+  # GitHub can send the subject in two forms: the classic "repo:owner/name:..." and,
+  # for repositories that use immutable subjects, "repo:owner@<id>/name@<id>:...".
+  # The trust policies below accept both, so a change of format does not lock CI out.
+  subject_prefixes = [
+    "repo:${var.github_repository}",
+    "repo:${split("/", var.github_repository)[0]}@*/${split("/", var.github_repository)[1]}@*",
+  ]
+
   github_oidc_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   boundary_arn    = aws_iam_policy.workload_boundary.arn
   project_roles   = "arn:aws:iam::${local.account_id}:role/${var.project}-*"
@@ -43,9 +51,9 @@ data "aws_iam_policy_document" "plan_trust" {
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:pull_request"]
+      values   = [for p in local.subject_prefixes : "${p}:pull_request"]
     }
   }
 }
@@ -104,12 +112,11 @@ data "aws_iam_policy_document" "deploy_trust" {
     }
 
     condition {
-      test     = "StringEquals"
+      test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repository}:environment:dev",
-        "repo:${var.github_repository}:environment:production",
-      ]
+      values = flatten([
+        for p in local.subject_prefixes : ["${p}:environment:dev", "${p}:environment:production"]
+      ])
     }
   }
 }

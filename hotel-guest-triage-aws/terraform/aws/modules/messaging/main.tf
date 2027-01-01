@@ -46,7 +46,7 @@ resource "aws_sns_topic" "staff" {
   kms_master_key_id = var.kms_key_arn
 }
 resource "aws_sns_topic_subscription" "staff_emails" {
-  for_each  = var.staff_emails
+  for_each = var.staff_emails
 
   topic_arn = aws_sns_topic.staff.arn
   protocol  = "email"
